@@ -1,0 +1,129 @@
+
+import discord
+from discord.ext import commands
+from datetime import datetime
+
+# Configurações do bot
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+# Armazenamento dos registros
+registros = {}
+
+# Categorias de lixo
+categorias = ["plastico", "papel", "vidro", "metal", "organico"]
+
+@bot.event
+async def on_ready():
+    print(f"EcoBot está conectado como {bot.user}")
+    print("Vamos cuidar do planeta! 🌎")
+
+
+# Comando de ajuda
+@bot.command()
+async def ajuda(ctx):
+    mensagem = """
+🌱 **ECOBOT - Comandos**
+
+!registrar categoria quantidade
+Exemplo: !registrar plastico 2
+
+!total
+Mostra a quantidade de lixo produzida no mês.
+
+!dica
+Receba uma dica sustentável.
+
+!categorias
+Mostra as categorias disponíveis.
+"""
+    await ctx.send(mensagem)
+
+
+# Registrar lixo produzido
+@bot.command()
+async def registrar(ctx, categoria: str, quantidade: float):
+    categoria = categoria.lower()
+
+    if categoria not in categorias:
+        await ctx.send("❌ Categoria inválida! Use: plastico, papel, vidro, metal ou organico.")
+        return
+
+    if quantidade <= 0:
+        await ctx.send("❌ Digite uma quantidade maior que zero.")
+        return
+
+    usuario = str(ctx.author.id)
+    mes = datetime.now().strftime("%Y-%m")
+
+    chave = (usuario, mes)
+
+    if chave not in registros:
+        registros[chave] = {}
+
+    if categoria not in registros[chave]:
+        registros[chave][categoria] = 0
+
+    registros[chave][categoria] += quantidade
+
+    await ctx.send(
+        f"✅ Registro realizado!\n"
+        f"Você adicionou {quantidade} kg de {categoria} neste mês. ♻️"
+    )
+
+
+# Mostrar total de lixo produzido
+@bot.command()
+async def total(ctx):
+    usuario = str(ctx.author.id)
+    mes = datetime.now().strftime("%Y-%m")
+
+    chave = (usuario, mes)
+
+    if chave not in registros or not registros[chave]:
+        await ctx.send("Você ainda não registrou lixo neste mês! 🌱")
+        return
+
+    total_lixo = sum(registros[chave].values())
+
+    mensagem = f"📊 **Seu relatório de lixo do mês**\n"
+    mensagem += f"Total produzido: {total_lixo} kg\n\n"
+
+    for categoria, quantidade in registros[chave].items():
+        mensagem += f"♻️ {categoria}: {quantidade} kg\n"
+
+    await ctx.send(mensagem)
+
+
+# Dicas de sustentabilidade
+@bot.command()
+async def dica(ctx):
+    dicas = [
+        "Use garrafas reutilizáveis em vez de garrafas descartáveis! 💧",
+        "Separe o lixo reciclável do lixo orgânico! ♻️",
+        "Evite sacolas plásticas e use sacolas reutilizáveis! 🛍️",
+        "Faça compostagem com restos de alimentos! 🌱",
+        "Reutilize potes e embalagens sempre que possível! 🌎"
+    ]
+
+    import random
+    await ctx.send("🌿 **Dica sustentável:** " + random.choice(dicas))
+
+
+# Mostrar categorias
+@bot.command()
+async def categorias_lixo(ctx):
+    await ctx.send(
+        "♻️ **Categorias de lixo:**\n"
+        "🧴 Plástico\n"
+        "📄 Papel\n"
+        "🍾 Vidro\n"
+        "🥫 Metal\n"
+        "🍎 Orgânico"
+    )
+
+
+# Iniciar o bot
+bot.run("COLOQUE_SEU_TOKEN_AQUI")
